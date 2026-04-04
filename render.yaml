@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: prisma
+    name: prisma-news
     runtime: node
     buildCommand: npm ci --omit=dev
     startCommand: npm start

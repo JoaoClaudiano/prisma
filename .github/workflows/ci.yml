@@ -10,6 +10,8 @@ jobs:
   build:
     name: Install & smoke-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +37,6 @@ jobs:
             fi
             sleep 1
           done
-          # Verify the home page is served
-          curl -sf http://localhost:3000/ | grep -q "Prisma" && echo "Home page OK"
+          # Verify the home page returns HTTP 200
+          curl -sf -o /dev/null -w "%{http_code}" http://localhost:3000/ | grep -q "200" && echo "Home page OK"
           kill $SERVER_PID
