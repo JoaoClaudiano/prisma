@@ -19,8 +19,10 @@ COPY frontend/  ./frontend/
 COPY Index.html ./
 COPY public/    ./public/
 
-# Ensure the data directory exists (written by the pipeline at runtime)
-RUN mkdir -p public/data && chown -R prisma:prisma /app
+# Ensure the data directory exists and is writable by the non-root user.
+# Only chown public/data — chowning all of /app (including node_modules) is
+# extremely slow and causes Render builds to hang.
+RUN mkdir -p /app/public/data && chown prisma:prisma /app/public/data
 
 USER prisma
 
