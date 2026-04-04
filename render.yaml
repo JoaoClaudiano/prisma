@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: prisma
+    runtime: node
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      # Optional: GNews API key used by the scraper pipeline
+      - key: GNEWS_KEY
+        sync: false
+      # Optional: OpenAI key used by the AI summariser
+      - key: OPENAI_API_KEY
+        sync: false
+    disk:
+      name: prisma-data
+      mountPath: /opt/render/project/src/public/data
+      sizeGB: 1
