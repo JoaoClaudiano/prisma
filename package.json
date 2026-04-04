@@ -6,6 +6,7 @@
     "express": "^4.18.2",
     "node-cron": "^3.0.2",
     "natural": "^6.5.0",
+    "openai": "^4.0.0",
     "stopword": "^2.0.0"
   }
 }
