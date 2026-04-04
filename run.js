@@ -1,18 +1,11 @@
-import { runRSS } from "./scrapers/rss.js";
-import { processData } from "./processors/process.js";
-import { saveSnapshot } from "./processors/snapshot.js";
-import { summarizeCluster } from "./ai/summarize.js";
+/**
+ * One-shot pipeline runner.
+ * Usage: node run.js
+ */
+import { runPipeline } from './backend/pipeline.js';
 
-async function run() {
-  const { filename } = await runRSS();
+runPipeline().catch(err => {
+  console.error('[run] Fatal error:', err);
+  process.exit(1);
+});
 
-  const processed = processData(filename);
-
-  for (const cluster of processed) {
-    cluster.summary = await summarizeCluster(cluster);
-  }
-
-  saveSnapshot(processed);
-}
-
-run();
