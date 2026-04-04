@@ -86,12 +86,47 @@ app.get('/api/topic/:id', (req, res) => {
   res.json(topic);
 });
 
+const VALID_CATEGORIES = new Set([
+  'politica', 'economia', 'tecnologia', 'ciencia', 'mundo', 'geral'
+]);
+
+/** Simple in-process rate limiter: max RATE_LIMIT_MAX requests per window per IP. */
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 60;
+const rateLimitMap = new Map(); // ip → { count, resetAt }
+
+function rateLimit(req, res, next) {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  let entry = rateLimitMap.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    entry = { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS };
+  } else {
+    entry.count++;
+  }
+
+  rateLimitMap.set(ip, entry);
+
+  if (entry.count > RATE_LIMIT_MAX) {
+    return res.status(429).json({ error: 'Too many requests' });
+  }
+
+  next();
+}
+
 /**
  * GET /api/category/:name
  * Returns all topics belonging to a specific category.
  */
-app.get('/api/category/:name', (req, res) => {
+app.get('/api/category/:name', rateLimit, (req, res) => {
   const name = req.params.name.toLowerCase();
+
+  // Whitelist validation — prevents path injection
+  if (!VALID_CATEGORIES.has(name)) {
+    return res.status(400).json({ error: 'Unknown category', valid: [...VALID_CATEGORIES] });
+  }
+
   const categoryFile = path.join(CATEGORY_DIR, `${name}.json`);
 
   if (fs.existsSync(categoryFile)) {

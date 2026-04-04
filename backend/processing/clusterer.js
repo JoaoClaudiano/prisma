@@ -90,7 +90,9 @@ export function clusterArticles(articles) {
   for (let i = 0; i < articles.length; i++) {
     const vec = vectors[i];
     let bestCluster = null;
-    let bestSim = SIMILARITY_THRESHOLD - 0.001; // must beat threshold
+    // Must strictly exceed the threshold (epsilon avoids floating-point equality issues)
+    const SIMILARITY_EPSILON = 0.001;
+    let bestSim = SIMILARITY_THRESHOLD - SIMILARITY_EPSILON;
 
     for (const cluster of clusters) {
       const sim = cosine(vec, cluster.centroid);

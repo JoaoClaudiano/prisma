@@ -45,13 +45,15 @@ function writeJSON(filePath, data) {
  * Build a 7-day timeline array from article publishedAt timestamps.
  * Index 0 = 6 days ago, index 6 = today.
  */
+const MS_PER_DAY = 86_400_000;
+
 function buildTimeline(articles) {
   const buckets = new Array(7).fill(0);
   const now = Date.now();
 
   for (const a of articles) {
     const ts = a.publishedAt ? new Date(a.publishedAt).getTime() : now;
-    const daysAgo = Math.floor((now - ts) / (86_400_000));
+    const daysAgo = Math.floor((now - ts) / MS_PER_DAY);
     if (daysAgo >= 0 && daysAgo < 7) {
       buckets[6 - daysAgo]++;
     }
