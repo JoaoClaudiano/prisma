@@ -161,6 +161,11 @@ export { invalidateCache };
 
 /* ─── Static frontend ───────────────────────────────────────────── */
 
+// Serve the main Index.html at the root route
+app.get('/', (req, res) => {
+  res.sendFile(path.join(ROOT, 'Index.html'));
+});
+
 app.use(express.static(path.join(ROOT, 'frontend')));
 app.use('/data', express.static(path.join(ROOT, 'public', 'data')));
 
