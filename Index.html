@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+
+<html lang="pt-br" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Prisma — Inteligência de Cobertura</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* ══════════════════════════════════════════
+   DESIGN TOKENS
+══════════════════════════════════════════ */
+:root {
+  --bg:          #F4F2EB;
+  --paper:       #FDFCF8;
+  --ink:         #0C0C0A;
+  --ink2:        #3C3C38;
+  --muted:       #8C8C84;
+  --border:      #E0DDD4;
+  --accent:      #C41C00;
+  --accent-faint:rgba(196,28,0,.07);
+  --blue:        #0A2A7A;
+  --green:       #0A5030;
+  --amber:       #8A6000;
+  --card:        #FFFFFF;
+  --panel:       #FDFCF8;
+  --r-bg: #FFF2F0; --r-ink: #7A1400;
+  --c-bg: #F0F3FF; --c-ink: #0A2A7A;
+  --l-bg: #F0FFF4; --l-ink: #0A5030;
+  --shadow-card: 0 2px 16px rgba(0,0,0,.06);
+  --shadow-panel:0 0 80px rgba(0,0,0,.14);
+  --r: 10px;
+}
+[data-theme="dark"] {
+  --bg:          #0E0E0C;
+  --paper:       #141412;
+  --ink:         #EEEAE0;
+  --ink2:        #AAA89E;
+  --muted:       #585850;
+  --border:      #242420;
+  --accent:      #E83018;
+  --accent-faint:rgba(232,48,24,.1);
+  --blue:        #4A7ADF;
+  --green:       #2A9C60;
+  --amber:       #D4A020;
+  --card:        #1A1A17;
+  --panel:       #161614;
+  --r-bg: #2A0600; --r-ink: #FF7055;
+  --c-bg: #080E2A; --c-ink: #6090FF;
+  --l-bg: #061A0E; --l-ink: #40C878;
+  --shadow-card: 0 2px 16px rgba(0,0,0,.35);
+  --shadow-panel:0 0 80px rgba(0,0,0,.6);
+}
+
+/* ══════════════════════════════════════════
+   RESET + BASE
+══════════════════════════════════════════ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Instrument Sans',sans-serif;
+  background:var(--bg); color:var(--ink);
+  overflow-x:hidden;
+  transition:background .3s,color .3s;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ══════════════════════════════════════════
+   HEADER
+══════════════════════════════════════════ */
+header{
+  position:sticky;top:0;z-index:300;
+  background:var(--paper);
+  border-bottom:1px solid var(--border);
+  transition:background .3s,border-color .3s;
+}
+.header-rule{height:2px;background:var(--accent)}
+
+.header-inner{
+  max-width:1200px;margin:0 auto;
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding:14px 24px;
+}
+
+.brand{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.85rem;font-weight:700;
+  letter-spacing:-.5px;line-height:1;
+  color:var(--ink);text-decoration:none;
+}
+.brand-dot{color:var(--accent);font-style:italic}
+
+.header-right{display:flex;align-items:center;gap:16px}
+
+.live-badge{
+  display:flex;align-items:center;gap:5px;
+  font-size:.6rem;font-weight:700;letter-spacing:1.2px;
+  color:var(--accent);text-transform:uppercase;
+}
+.live-dot{
+  width:6px;height:6px;background:var(--accent);
+  border-radius:50%;animation:pulse 1.5s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+
+.theme-toggle{
+  display:flex;align-items:center;gap:6px;
+  cursor:pointer;border:none;background:none;
+  padding:4px;
+}
+.toggle-track{
+  width:34px;height:19px;border-radius:10px;
+  background:var(--border);border:1px solid var(--border);
+  position:relative;transition:background .25s;
+}
+[data-theme=dark] .toggle-track{background:var(--accent);border-color:var(--accent)}
+.toggle-knob{
+  position:absolute;width:13px;height:13px;
+  background:var(--ink);border-radius:50%;
+  top:2px;left:2px;
+  transition:transform .25s,background .25s;
+}
+[data-theme=dark] .toggle-knob{transform:translateX(15px);background:#fff}
+
+/* ══════════════════════════════════════════
+   HERO
+══════════════════════════════════════════ */
+.hero{
+  max-width:1200px;margin:0 auto;
+  padding:56px 24px 44px;
+  border-bottom:1px solid var(--border);
+}
+.hero-kicker{
+  font-size:.62rem;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.hero-kicker::before{
+  content:'';width:24px;height:1px;
+  background:var(--accent);display:inline-block;
+}
+.hero-headline{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(2.4rem,6vw,4rem);
+  font-weight:300;line-height:1.08;
+  letter-spacing:-.5px;color:var(--ink);
+  margin-bottom:16px;
+}
+.hero-headline em{
+  font-style:italic;color:var(--accent);
+  font-weight:400;
+}
+.hero-sub{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.1rem;font-style:italic;
+  color:var(--muted);margin-bottom:32px;
+  max-width:480px;line-height:1.5;
+}
+.hero-stats{
+  display:flex;gap:32px;flex-wrap:wrap;
+}
+.hero-stat{}
+.stat-n{
+  font-family:'Cormorant Garamond',serif;
+  font-size:2.6rem;font-weight:600;
+  line-height:1;color:var(--ink);
+  letter-spacing:-1px;
+}
+.stat-n.red{color:var(--accent)}
+.stat-l{
+  font-size:.58rem;font-weight:700;
+  letter-spacing:1.2px;text-transform:uppercase;
+  color:var(--muted);margin-top:3px;
+}
+
+/* ══════════════════════════════════════════
+   SECTION LABEL
+══════════════════════════════════════════ */
+.section-row{
+  max-width:1200px;margin:0 auto;
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding:32px 24px 16px;
+}
+.section-label{
+  font-size:.58rem;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);
+  display:flex;align-items:center;gap:10px;
+}
+.section-label::before{
+  content:'';width:20px;height:2px;
+  background:var(--accent);display:inline-block;
+}
+.section-more{
+  font-size:.6rem;font-weight:700;
+  color:var(--accent);text-decoration:none;
+  letter-spacing:.5px;opacity:.8;
+  transition:opacity .15s;
+}
+.section-more:hover{opacity:1}
+
+/* ══════════════════════════════════════════
+   ASYMMETRIC COVERAGE INDICATOR
+   (replaces "Índice de Silêncio" — neutral)
+══════════════════════════════════════════ */
+.coverage-card{
+  max-width:1200px;margin:0 auto 4px;
+  padding:0 24px;
+}
+.coverage-inner{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-left:3px solid var(--accent);
+  border-radius:var(--r);
+  padding:18px 20px;
+  cursor:pointer;
+  transition:box-shadow .25s,transform .25s;
+}
+.coverage-inner:hover{
+  box-shadow:var(--shadow-card);
+  transform:translateY(-2px);
+}
+.cov-eyebrow{
+  font-size:.58rem;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--accent);margin-bottom:8px;
+}
+.cov-headline{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.2rem;font-weight:600;
+  line-height:1.25;color:var(--ink);
+  margin-bottom:12px;
+}
+.cov-spectrum{
+  display:flex;gap:6px;flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.spec-chip{
+  font-size:.58rem;font-weight:700;
+  letter-spacing:.4px;padding:3px 9px;
+  border-radius:3px;
+}
+.chip-r{background:var(--r-bg);color:var(--r-ink)}
+.chip-c{background:var(--c-bg);color:var(--c-ink)}
+.chip-l{background:var(--l-bg);color:var(--l-ink)}
+.chip-dim{opacity:.4}
+.cov-desc{
+  font-size:.8rem;color:var(--ink2);line-height:1.55;
+}
+
+/* ══════════════════════════════════════════
+   THERMOMETER (neutral labels)
+══════════════════════════════════════════ */
+.thermo-wrap{
+  max-width:1200px;margin:0 auto;
+  padding:0 24px;
+  display:flex;flex-direction:column;gap:8px;
+}
+.thermo-card{
+  display:flex;align-items:center;gap:12px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  padding:12px 16px;
+  cursor:pointer;
+  transition:border-color .2s,box-shadow .2s;
+  text-decoration:none;
+}
+.thermo-card:hover{
+  border-color:var(--accent);
+  box-shadow:var(--shadow-card);
+}
+.thermo-dir{
+  width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;font-weight:900;flex-shrink:0;
+}
+.dir-up  {background:rgba(196,28,0,.08);color:var(--accent)}
+.dir-dn  {background:rgba(10,42,122,.08);color:var(--blue)}
+.dir-new {background:rgba(138,96,0,.08);color:var(--amber)}
+
+.thermo-body{flex:1;min-width:0}
+.thermo-topic{
+  font-size:.85rem;font-weight:600;
+  color:var(--ink);line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.thermo-meta{
+  font-size:.62rem;color:var(--muted);
+  font-weight:500;margin-top:2px;
+}
+.thermo-pct{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.3rem;font-weight:700;
+  flex-shrink:0;
+}
+.pct-up {color:var(--accent)}
+.pct-dn {color:var(--blue)}
+.pct-new{color:var(--amber)}
+
+/* ══════════════════════════════════════════
+   MAIN CARD GRID — parallax enabled
+══════════════════════════════════════════ */
+.grid-wrap{
+  max-width:1200px;margin:0 auto;
+  padding:0 24px;
+}
+.card-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:16px;
+}
+@media(min-width:680px){
+  .card-grid{grid-template-columns:repeat(2,1fr)}
+  .card-grid .feed-card:first-child{grid-column:span 2}
+}
+@media(min-width:1024px){
+  .card-grid{grid-template-columns:repeat(3,1fr)}
+  .card-grid .feed-card:first-child{grid-column:span 2}
+}
+
+/* Feed card */
+.feed-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  cursor:pointer;overflow:hidden;
+  transition:border-color .25s,box-shadow .25s;
+  will-change:transform;
+  /* parallax handled by JS */
+}
+.feed-card:hover{
+  border-color:var(--accent);
+  box-shadow:var(--shadow-card);
+}
+
+/* Consensus bar — top strip */
+.c-bar{height:3px;background:var(--border)}
+.c-fill{
+  height:100%;
+  background:linear-gradient(90deg,var(--accent),#E87030);
+  transition:width 1.2s cubic-bezier(.16,1,.3,1);
+}
+
+.card-body{padding:20px}
+
+.card-meta{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  margin-bottom:10px;
+}
+.card-cat{
+  font-size:.58rem;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--blue);
+}
+.cat-eco  {color:var(--green)}
+.cat-sci  {color:#6600BB}
+.cat-tech {color:#0055AA}
+.cat-world{color:var(--accent)}
+.cat-pol  {color:var(--amber)}
+
+.c-badge{
+  font-size:.54rem;font-weight:800;
+  letter-spacing:.4px;text-transform:uppercase;
+  padding:2px 8px;border-radius:2px;
+}
+.badge-hi {background:var(--accent);color:#fff}
+.badge-md {background:var(--amber);color:#fff}
+.badge-lo {background:var(--muted);color:#fff}
+
+.card-headline{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.2rem;font-weight:600;
+  line-height:1.2;color:var(--ink);
+  margin-bottom:10px;
+  letter-spacing:-.1px;
+}
+.feed-card:first-child .card-headline{font-size:1.5rem}
+
+/* Mini sparkline canvas */
+.card-spark{
+  width:100%;height:44px;
+  margin-bottom:10px;display:block;
+}
+
+/* Spectrum bar */
+.spec-bar-row{
+  display:flex;align-items:center;
+  gap:8px;margin-bottom:12px;
+}
+.spec-bar{
+  flex:1;height:4px;border-radius:2px;
+  background:var(--border);overflow:hidden;
+  display:flex;
+}
+.seg{height:100%}
+.seg-r{background:var(--accent)}
+.seg-c{background:var(--amber)}
+.seg-l{background:var(--green)}
+.spec-txt{
+  font-size:.58rem;font-weight:700;
+  color:var(--muted);white-space:nowrap;
+}
+
+.card-foot{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding-top:10px;
+  border-top:1px solid var(--border);
+}
+.card-sources{
+  font-size:.62rem;color:var(--muted);font-weight:500;
+}
+.card-sources b{color:var(--ink)}
+.card-time{font-size:.6rem;color:var(--muted)}
+
+/* Asymmetric coverage tag */
+.asym-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:.56rem;font-weight:700;letter-spacing:.3px;
+  color:var(--accent);background:var(--accent-faint);
+  padding:2px 7px;border-radius:3px;margin-bottom:8px;
+}
+
+/* ══════════════════════════════════════════
+   PAGE BOTTOM CLEARANCE
+══════════════════════════════════════════ */
+.spacer{height:80px}
+@media(min-width:768px){.spacer{height:48px}}
+
+/* ══════════════════════════════════════════
+   PANEL OVERLAY
+══════════════════════════════════════════ */
+.overlay{
+  position:fixed;inset:0;z-index:600;
+  background:rgba(0,0,0,.45);
+  display:none;
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+  animation:fadeIn .22s;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ══════════════════════════════════════════
+   DETAIL PANEL — slide up mobile / right desktop
+══════════════════════════════════════════ */
+#panel{
+  position:fixed;
+  bottom:-100%;left:0;right:0;
+  height:93dvh;
+  background:var(--panel);
+  border-radius:20px 20px 0 0;
+  box-shadow:var(--shadow-panel);
+  z-index:700;
+  transition:bottom .44s cubic-bezier(.16,1,.3,1);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+}
+#panel.open{bottom:0}
+
+@media(min-width:768px){
+  #panel{
+    top:0;bottom:0;left:auto;
+    right:-560px;width:560px;
+    height:100dvh;border-radius:0;
+    transition:right .44s cubic-bezier(.16,1,.3,1);
+  }
+  #panel.open{right:0;bottom:0}
+}
+
+.panel-drag{
+  width:36px;height:4px;
+  background:var(--border);border-radius:2px;
+  margin:12px auto 0;flex-shrink:0;
+}
+@media(min-width:768px){.panel-drag{display:none}}
+
+.panel-top{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding:14px 24px 12px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+  background:var(--panel);
+  position:sticky;top:0;z-index:10;
+}
+.panel-brand{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1rem;font-weight:700;color:var(--ink);
+}
+.panel-brand span{color:var(--accent);font-style:italic}
+.panel-close{
+  width:28px;height:28px;
+  border:1px solid var(--border);border-radius:50%;
+  background:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.7rem;color:var(--ink);
+  transition:all .15s;
+}
+.panel-close:hover{background:var(--ink);color:var(--panel)}
+
+/* Scrollable body */
+.panel-body{
+  overflow-y:auto;flex:1;
+  -webkit-overflow-scrolling:touch;
+}
+.panel-body::-webkit-scrollbar{width:3px}
+.panel-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ══════════════════════════════════════════
+   SCROLLYTELLING — sections reveal on scroll
+══════════════════════════════════════════ */
+.p-section{
+  padding:24px 24px 0;
+  opacity:0;transform:translateY(24px);
+  transition:opacity .5s,transform .5s;
+}
+.p-section.visible{opacity:1;transform:translateY(0)}
+
+.p-divider{
+  height:1px;background:var(--border);
+  margin:24px 24px 0;
+}
+
+.p-label{
+  font-size:.56rem;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.p-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Panel headline */
+.p-cat{
+  font-size:.58rem;font-weight:700;
+  letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--blue);display:block;margin-bottom:8px;
+}
+.p-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.75rem;font-weight:600;
+  line-height:1.12;color:var(--ink);
+  margin-bottom:12px;letter-spacing:-.2px;
+}
+.p-summary{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1rem;line-height:1.72;
+  color:var(--ink2);
+}
+.ai-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:.58rem;font-weight:700;
+  color:var(--muted);letter-spacing:.3px;
+  margin-top:10px;
+}
+.ai-badge::before{content:'◆';color:var(--accent);font-size:.5rem}
+
+/* Charts */
+#pLineCanvas{width:100%!important;height:130px!important}
+#pDonutCanvas{width:100%!important;height:160px!important}
+
+.donut-legend{
+  display:flex;justify-content:center;gap:16px;
+  margin-top:10px;flex-wrap:wrap;
+}
+.legend-item{
+  display:flex;align-items:center;gap:5px;
+  font-size:.65rem;font-weight:700;color:var(--ink2);
+}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+
+/* Spectrum full tags */
+.spec-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.stag{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 10px;border-radius:5px;
+  font-size:.7rem;font-weight:700;
+}
+.stag .pct{
+  font-family:'Cormorant Garamond',serif;
+  font-size:1.1rem;font-weight:700;
+}
+.stag-r{background:var(--r-bg);color:var(--r-ink)}
+.stag-c{background:var(--c-bg);color:var(--c-ink)}
+.stag-l{background:var(--l-bg);color:var(--l-ink)}
+
+/* Source rows */
+.source-row{
+  display:flex;align-items:center;
+  justify-content:space-between;
+  padding:8px 12px;
+  border:1px solid var(--border);
+  border-radius:6px;margin-bottom:6px;
+  background:var(--card);font-size:.8rem;
+  transition:background .3s;
+}
+.source-name{font-weight:600;color:var(--ink)}
+.source-tag{
+  font-size:.58rem;font-weight:800;
+  padding:2px 7px;border-radius:3px;
+}
+
+/* Timeline */
+.tl-item{
+  display:grid;grid-template-columns:76px 1fr;
+  gap:0 14px;
+  opacity:0;transform:translateY(8px);
+  animation:tlIn .35s forwards;
+}
+@keyframes tlIn{to{opacity:1;transform:translateY(0)}}
+.tl-item:nth-child(2){animation-delay:.07s}
+.tl-item:nth-child(3){animation-delay:.14s}
+.tl-item:nth-child(4){animation-delay:.21s}
+
+.tl-left{
+  text-align:right;padding-top:2px;
+  padding-bottom:22px;
+}
+.tl-date{
+  font-size:.58rem;font-weight:700;
+  color:var(--muted);display:block;line-height:1.3;
+}
+.tl-ago{font-size:.55rem;color:var(--accent);font-weight:700}
+
+.tl-right{
+  padding-bottom:22px;padding-left:16px;
+  border-left:2px solid var(--border);position:relative;
+}
+.tl-right::before{
+  content:'';position:absolute;
+  left:-7px;top:4px;
+  width:12px;height:12px;
+  background:var(--accent);border-radius:50%;
+  border:2px solid var(--panel);
+}
+.tl-item:first-child .tl-right::before{
+  background:var(--ink);width:14px;height:14px;left:-8px;
+}
+.tl-item:last-child .tl-right{padding-bottom:0}
+
+.tl-headline{
+  font-size:.87rem;font-weight:600;
+  line-height:1.35;color:var(--ink);margin-bottom:5px;
+}
+.tl-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.tl-src{font-size:.6rem;font-weight:700;color:var(--muted)}
+.tl-link{
+  font-size:.6rem;font-weight:700;color:var(--blue);
+  text-decoration:none;padding:1px 6px;
+  border:1px solid rgba(10,42,122,.2);border-radius:3px;
+  transition:all .15s;
+}
+.tl-link:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tl-link::after{content:' ↗';font-size:.5rem}
+
+/* Skeleton */
+.skel{
+  background:linear-gradient(90deg,var(--border) 25%,var(--bg) 50%,var(--border) 75%);
+  background-size:200% 100%;
+  animation:shim 1.3s infinite;border-radius:4px;
+}
+@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skel-h{height:12px;margin-bottom:9px}
+
+/* Load more */
+.load-more{
+  display:block;width:100%;margin-top:14px;
+  padding:9px;border:1px solid var(--border);
+  border-radius:6px;background:none;
+  font-family:'Instrument Sans',sans-serif;
+  font-size:.72rem;font-weight:700;color:var(--muted);
+  cursor:pointer;transition:all .15s;
+}
+.load-more:hover{border-color:var(--ink);color:var(--ink)}
+</style>
+
+</head>
+<body>
+
+<!-- ══════════════════ HEADER ══════════════════ -->
+
+<header>
+  <div class="header-rule"></div>
+  <div class="header-inner">
+    <a class="brand" href="#">Prisma<span class="brand-dot">.</span></a>
+    <div class="header-right">
+      <div class="live-badge"><div class="live-dot"></div>Ao vivo</div>
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Alternar tema">
+        <span id="themeIcon">☀️</span>
+        <div class="toggle-track"><div class="toggle-knob"></div></div>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════════ HERO ══════════════════ -->
+
+<section class="hero">
+  <div class="hero-kicker" id="heroDate"></div>
+  <h1 class="hero-headline">
+    A mídia brasileira,<br><em>sem filtro.</em>
+  </h1>
+  <p class="hero-sub">O que está sendo amplamente coberto. O que não está. Todo dia.</p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="stat-n red">6</div>
+      <div class="stat-l">Temas em debate</div>
+    </div>
+    <div class="hero-stat">
+      <div class="stat-n">47</div>
+      <div class="stat-l">Veículos monitorados</div>
+    </div>
+    <div class="hero-stat">
+      <div class="stat-n">1</div>
+      <div class="stat-l">Cobertura assimétrica</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ COBERTURA ASSIMÉTRICA ══════════════════ -->
+
+<div class="section-row">
+  <div class="section-label">Cobertura Assimétrica</div>
+</div>
+
+<div class="coverage-card">
+  <div class="coverage-inner" onclick="openPanel(5)">
+    <div class="cov-eyebrow">Distribuição desproporcional detectada</div>
+    <div class="cov-headline">
+      Relatório aponta queda de 34% na arrecadação de municípios do Norte e Nordeste
+    </div>
+    <div class="cov-spectrum">
+      <span class="spec-chip chip-l">Esquerda · 45%</span>
+      <span class="spec-chip chip-c">Centro · 55%</span>
+      <span class="spec-chip chip-r chip-dim">Direita · 0%</span>
+    </div>
+    <p class="cov-desc">
+      Nas últimas 18h, nenhum dos 14 veículos de direita monitorados publicou sobre este tema.
+      A cobertura concentra-se em veículos de centro e esquerda.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════ TERMÔMETRO ══════════════════ -->
+
+<div class="section-row">
+  <div class="section-label">Volume de Cobertura</div>
+  <a class="section-more" href="#">Ver todos →</a>
+</div>
+
+<div class="thermo-wrap">
+  <div class="thermo-card" onclick="openPanel(0)">
+    <div class="thermo-dir dir-up">↑</div>
+    <div class="thermo-body">
+      <div class="thermo-topic">Reforma ministerial · eleições 2026</div>
+      <div class="thermo-meta">42 veículos · acelerando há 3h</div>
+    </div>
+    <div class="thermo-pct pct-up">+210%</div>
+  </div>
+  <div class="thermo-card" onclick="openPanel(2)">
+    <div class="thermo-dir dir-new">★</div>
+    <div class="thermo-body">
+      <div class="thermo-topic">Artemis II · NASA · órbita lunar</div>
+      <div class="thermo-meta">18 veículos · emergindo agora</div>
+    </div>
+    <div class="thermo-pct pct-new">Novo</div>
+  </div>
+  <div class="thermo-card" onclick="openPanel(4)">
+    <div class="thermo-dir dir-dn">↓</div>
+    <div class="thermo-body">
+      <div class="thermo-topic">Cessar-fogo · Oriente Médio</div>
+      <div class="thermo-meta">29 veículos · desacelerando</div>
+    </div>
+    <div class="thermo-pct pct-dn">−38%</div>
+  </div>
+</div>
+
+<!-- ══════════════════ CARD GRID ══════════════════ -->
+
+<div class="section-row">
+  <div class="section-label">Temas do Dia</div>
+  <a class="section-more" href="#">Ver todos →</a>
+</div>
+
+<div class="grid-wrap">
+  <div class="card-grid" id="cardGrid">
+
+```
+<!-- Card 0 — hero -->
+<div class="feed-card" data-idx="0" onclick="openPanel(0)">
+  <div class="c-bar"><div class="c-fill" style="width:0" data-w="92"></div></div>
+  <div class="card-body">
+    <div class="card-meta">
+      <span class="card-cat cat-pol">Política</span>
+      <span class="c-badge badge-hi">Consenso amplo · 92%</span>
+    </div>
+    <div class="card-headline">Reforma Ministerial: 18 nomes deixam o governo para eleições de 2026</div>
+    <canvas class="card-spark" id="spark0"></canvas>
+    <div class="spec-bar-row">
+      <div class="spec-bar">
+        <div class="seg seg-r" style="width:28%"></div>
+        <div class="seg seg-c" style="width:40%"></div>
+        <div class="seg seg-l" style="width:32%"></div>
+      </div>
+      <span class="spec-txt">D·C·E equilibrado</span>
+    </div>
+    <div class="card-foot">
+      <div class="card-sources"><b>42</b> veículos · 4 espectros</div>
+      <div class="card-time">Há 15min</div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 1 -->
+<div class="feed-card" data-idx="1" onclick="openPanel(1)">
+  <div class="c-bar"><div class="c-fill" style="width:0" data-w="85"></div></div>
+  <div class="card-body">
+    <div class="card-meta">
+      <span class="card-cat cat-eco">Economia</span>
+      <span class="c-badge badge-hi">Consenso amplo · 85%</span>
+    </div>
+    <div class="card-headline">Petrobras avalia repasse com petróleo acima de US$ 100</div>
+    <canvas class="card-spark" id="spark1"></canvas>
+    <div class="spec-bar-row">
+      <div class="spec-bar">
+        <div class="seg seg-r" style="width:45%"></div>
+        <div class="seg seg-c" style="width:38%"></div>
+        <div class="seg seg-l" style="width:17%"></div>
+      </div>
+      <span class="spec-txt">Peso à direita</span>
+    </div>
+    <div class="card-foot">
+      <div class="card-sources"><b>31</b> veículos</div>
+      <div class="card-time">Há 4h</div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 2 -->
+<div class="feed-card" data-idx="2" onclick="openPanel(2)">
+  <div class="c-bar"><div class="c-fill" style="width:0;background:linear-gradient(90deg,var(--amber),var(--green))" data-w="61"></div></div>
+  <div class="card-body">
+    <div class="card-meta">
+      <span class="card-cat cat-sci">Ciência</span>
+      <span class="c-badge badge-md">Cobertura moderada · 61%</span>
+    </div>
+    <div class="card-headline">Artemis II: NASA envia fotos da Terra em 8K da órbita lunar</div>
+    <canvas class="card-spark" id="spark2"></canvas>
+    <div class="spec-bar-row">
+      <div class="spec-bar">
+        <div class="seg seg-r" style="width:30%"></div>
+        <div class="seg seg-c" style="width:55%"></div>
+        <div class="seg seg-l" style="width:15%"></div>
+      </div>
+      <span class="spec-txt">Centro predomina</span>
+    </div>
+    <div class="card-foot">
+      <div class="card-sources"><b>18</b> veículos</div>
+      <div class="card-time">Há 2h</div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 3 -->
+<div class="feed-card" data-idx="3" onclick="openPanel(3)">
+  <div class="c-bar"><div class="c-fill" style="width:0;background:linear-gradient(90deg,var(--muted),var(--border))" data-w="44"></div></div>
+  <div class="card-body">
+    <div class="card-meta">
+      <span class="card-cat cat-tech">Tecnologia</span>
+      <span class="c-badge badge-lo">Cobertura restrita · 44%</span>
+    </div>
+    <div class="asym-tag">Distribuição assimétrica</div>
+    <div class="card-headline">Meta lança óculos com IA no Brasil — debate sobre privacidade divide espectros</div>
+    <canvas class="card-spark" id="spark3"></canvas>
+    <div class="card-foot">
+      <div class="card-sources"><b>14</b> veículos</div>
+      <div class="card-time">Há 6h</div>
+    </div>
+  </div>
+</div>
+
+<!-- Card 4 -->
+<div class="feed-card" data-idx="4" onclick="openPanel(4)">
+  <div class="c-bar"><div class="c-fill" style="width:0" data-w="78"></div></div>
+  <div class="card-body">
+    <div class="card-meta">
+      <span class="card-cat cat-world">Mundo</span>
+      <span class="c-badge badge-hi">Consenso amplo · 78%</span>
+    </div>
+    <div class="card-headline">Cessar-fogo no Oriente Médio entra em vigor após acordo em Doha</div>
+    <canvas class="card-spark" id="spark4"></canvas>
+    <div class="spec-bar-row">
+      <div class="spec-bar">
+        <div class="seg seg-r" style="width:35%"></div>
+        <div class="seg seg-c" style="width:40%"></div>
+        <div class="seg seg-l" style="width:25%"></div>
+      </div>
+      <span class="spec-txt">D·C·E equilibrado</span>
+    </div>
+    <div class="card-foot">
+      <div class="card-sources"><b>29</b> veículos</div>
+      <div class="card-time">Há 8h</div>
+    </div>
+  </div>
+</div>
+```
+
+  </div><!-- /card-grid -->
+</div>
+
+<div class="spacer"></div>
+
+<!-- ══════════════════ OVERLAY ══════════════════ -->
+
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+
+<!-- ══════════════════ DETAIL PANEL ══════════════════ -->
+
+<div id="panel">
+  <div class="panel-drag"></div>
+  <div class="panel-top">
+    <div class="panel-brand">Prisma<span>.</span></div>
+    <button class="panel-close" onclick="closePanel()">✕</button>
+  </div>
+
+  <div class="panel-body" id="panelBody">
+
+```
+<!-- Section 0: headline + summary -->
+<div class="p-section" id="ps0">
+  <div id="skel">
+    <div class="skel skel-h" style="width:28%;margin-bottom:14px"></div>
+    <div class="skel skel-h" style="height:22px;margin-bottom:7px"></div>
+    <div class="skel skel-h" style="height:22px;width:72%;margin-bottom:20px"></div>
+    <div class="skel skel-h"></div>
+    <div class="skel skel-h"></div>
+    <div class="skel skel-h" style="width:55%"></div>
+  </div>
+  <div id="pcontent" style="display:none">
+    <span class="p-cat" id="pCat"></span>
+    <h2 class="p-title" id="pTitle"></h2>
+    <p class="p-summary" id="pSummary"></p>
+    <div class="ai-badge">Análise por IA · Claude Sonnet</div>
+  </div>
+</div>
+
+<!-- Section 1: line chart -->
+<div class="p-divider"></div>
+<div class="p-section" id="ps1">
+  <div class="p-label">Volume de menções — 7 dias</div>
+  <p style="font-size:.72rem;color:var(--muted);margin-bottom:10px" id="pMention"></p>
+  <canvas id="pLineCanvas"></canvas>
+</div>
+
+<!-- Section 2: donut -->
+<div class="p-divider"></div>
+<div class="p-section" id="ps2">
+  <div class="p-label">Distribuição por espectro</div>
+  <canvas id="pDonutCanvas"></canvas>
+  <div class="donut-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Direita</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Centro</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Esquerda</div>
+  </div>
+  <div class="spec-tags" id="pSpecTags" style="margin-top:14px"></div>
+</div>
+
+<!-- Section 3: sources -->
+<div class="p-divider"></div>
+<div class="p-section" id="ps3">
+  <div class="p-label">Veículos que cobrem</div>
+  <div id="pSources"></div>
+</div>
+
+<!-- Section 4: timeline -->
+<div class="p-divider"></div>
+<div class="p-section" id="ps4" style="padding-bottom:32px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div class="p-label" style="margin-bottom:0;flex:1">Evolução dos fatos</div>
+    <span id="pTlCount" style="font-size:.58rem;color:var(--muted);font-weight:700"></span>
+  </div>
+  <div id="pNotice"></div>
+  <div id="pTimeline"></div>
+  <button class="load-more" id="pLoadMore" style="display:none" onclick="loadMore()">
+    Carregar mais artigos ↓
+  </button>
+</div>
+```
+
+  </div><!-- /panel-body -->
+</div><!-- /panel -->
+
+<script>
+
+
+  const CONFIG = {
+  DATA_URL: '/data/topics.json',
+  API_URL: 'https://gnews.io/api/v4',
+  USE_STATIC: true,
+  USE_API: true
+};
+
+  
+/* ═══════════════════════════════════════
+   CONFIG
+═══════════════════════════════════════ */
+const GNEWS_KEY = '72ce741cd43c3f62498f53c10e4aba72';
+const PAGE_SIZE = 5;
+
+/* ═══════════════════════════════════════
+   DATA
+═══════════════════════════════════════ */
+  let NEWS = [];
+  const NEWS = [
+  {
+    title:'Reforma Ministerial: 18 nomes deixam o governo para eleições de 2026',
+    cat:'POLÍTICA',catClass:'',
+    query:'reforma ministerial Lula 2026',lang:'pt',
+    mentions:[12,30,55,88,130,165,210],
+    mentionTxt:'210 menções hoje nos principais veículos.',
+    spectrum:{r:28,c:40,l:32},specLabel:'Distribuição equilibrada entre espectros',
+    sources:[
+      {name:'Folha de S.Paulo',lean:'Centro',cls:'stag-c'},
+      {name:'O Globo',lean:'Centro',cls:'stag-c'},
+      {name:'Brasil de Fato',lean:'Esquerda',cls:'stag-l'},
+      {name:'Gazeta do Povo',lean:'Direita',cls:'stag-r'},
+    ],
+    fallback:[
+      {d:'Agora', t:'Partidos negociam substitutos para as vagas abertas'},
+      {d:'Há 2h', t:'Nomes publicados no Diário Oficial'},
+      {d:'Há 5h', t:'Lula confirma lista de 18 ministros em saída'},
+      {d:'Ontem', t:'Prazo de desincompatibilização domina bastidores'},
+    ],summary:null
+  },
+  {
+    title:'Petrobras avalia repasse com petróleo acima de US$ 100',
+    cat:'ECONOMIA',catClass:'cat-eco',
+    query:'Petrobras preço combustível reajuste 2026',lang:'pt',
+    mentions:[40,52,48,65,80,95,112],
+    mentionTxt:'112 publicações sobre o tema hoje.',
+    spectrum:{r:45,c:38,l:17},specLabel:'Maior peso em veículos de direita',
+    sources:[
+      {name:'Valor Econômico',lean:'Centro',cls:'stag-c'},
+      {name:'InfoMoney',lean:'Direita',cls:'stag-r'},
+      {name:'Poder360',lean:'Centro',cls:'stag-c'},
+    ],
+    fallback:[
+      {d:'Agora', t:'Mercado especula sobre reajuste na próxima semana'},
+      {d:'Há 4h', t:'Conselho da Petrobras reúne-se em caráter extraordinário'},
+      {d:'Há 1d', t:'Brent ultrapassa US$ 100 pela 1ª vez em 2026'},
+      {d:'Há 3d', t:'OPEP+ anuncia corte adicional na produção'},
+    ],summary:null
+  },
+  {
+    title:'Artemis II: NASA envia fotos da Terra em 8K da órbita lunar',
+    cat:'CIÊNCIA',catClass:'cat-sci',
+    query:'Artemis II NASA 2026',lang:'en',
+    mentions:[5,8,14,35,98,120,145],
+    mentionTxt:'Pico de 145 menções nas últimas 24h.',
+    spectrum:{r:30,c:55,l:15},specLabel:'Centro predomina na cobertura',
+    sources:[
+      {name:'BBC Brasil',lean:'Centro',cls:'stag-c'},
+      {name:'G1 Ciência',lean:'Centro',cls:'stag-c'},
+      {name:'Nexo Jornal',lean:'Centro',cls:'stag-c'},
+    ],
+    fallback:[
+      {d:'Agora', t:'Imagens em 8K viralizam nas redes sociais'},
+      {d:'Há 3h', t:'NASA transmite vídeo ao vivo da cápsula Orion'},
+      {d:'Há 6h', t:'Cápsula atinge órbita lunar com sucesso'},
+      {d:'Há 2d', t:'Lançamento bem-sucedido na Flórida'},
+    ],summary:null
+  },
+  {
+    title:'Meta lança óculos com IA no Brasil — debate sobre privacidade divide espectros',
+    cat:'TECNOLOGIA',catClass:'cat-tech',
+    query:'Meta óculos inteligência artificial Brasil privacidade',lang:'pt',
+    mentions:[2,5,18,40,65,70,80],
+    mentionTxt:'Surgiu há 24h e já soma 80 menções.',
+    spectrum:{r:10,c:55,l:35},specLabel:'Distribuição assimétrica — baixa presença à direita',
+    sources:[
+      {name:'TechTudo',lean:'Centro',cls:'stag-c'},
+      {name:'Canaltech',lean:'Centro',cls:'stag-c'},
+      {name:'MIT Tech Review BR',lean:'Centro',cls:'stag-c'},
+    ],
+    fallback:[
+      {d:'Agora', t:'Debate sobre privacidade domina redes sociais'},
+      {d:'Há 6h', t:'Produto chega às lojas físicas'},
+      {d:'Há 10h',t:'Lançamento oficial em São Paulo'},
+      {d:'Há 2d', t:'Meta anuncia restrição a reconhecimento facial'},
+    ],summary:null
+  },
+  {
+    title:'Cessar-fogo no Oriente Médio entra em vigor após acordo em Doha',
+    cat:'MUNDO',catClass:'cat-world',
+    query:'ceasefire Middle East Doha 2026',lang:'en',
+    mentions:[80,95,75,100,130,120,110],
+    mentionTxt:'110 menções nas últimas 24h.',
+    spectrum:{r:35,c:40,l:25},specLabel:'Distribuição equilibrada entre espectros',
+    sources:[
+      {name:'Reuters Brasil',lean:'Centro',cls:'stag-c'},
+      {name:'El País Brasil',lean:'Centro',cls:'stag-c'},
+      {name:'Agência Brasil',lean:'Centro',cls:'stag-c'},
+    ],
+    fallback:[
+      {d:'Agora', t:'ONU monitora cumprimento do acordo'},
+      {d:'Há 8h', t:'Cessar-fogo entra em vigor às 06h local'},
+      {d:'Há 1d', t:'Acordo provisório assinado em Doha'},
+      {d:'Há 3d', t:'Mediadores concluem rodada final de negociações'},
+    ],summary:null
+  },
+  {
+    title:'Relatório aponta queda de 34% na arrecadação de municípios do Norte e Nordeste',
+    cat:'ECONOMIA',catClass:'cat-eco',
+    query:'arrecadação municípios Norte Nordeste queda 2026',lang:'pt',
+    mentions:[8,12,15,22,38,44,51],
+    mentionTxt:'51 menções — cobertura concentrada.',
+    spectrum:{r:0,c:55,l:45},specLabel:'Ausência de cobertura em veículos de direita',
+    sources:[
+      {name:'Agência Brasil',lean:'Centro',cls:'stag-c'},
+      {name:'Brasil de Fato',lean:'Esquerda',cls:'stag-l'},
+      {name:'The Intercept BR',lean:'Esquerda',cls:'stag-l'},
+    ],
+    fallback:[
+      {d:'Agora', t:'CNM divulga nota sobre impacto nos municípios'},
+      {d:'Há 6h', t:'Relatório publicado pelo IBGE confirma queda'},
+      {d:'Há 1d', t:'Prefeitos do Norte e Nordeste reúnem-se em Brasília'},
+      {d:'Há 3d', t:'Proposta de repasse emergencial protocolada no Congresso'},
+    ],summary:null
+  }
+];
+async function loadData(){
+  let staticData = [];
+  let apiData = [];
+
+  if(CONFIG.USE_STATIC){
+    try{
+      const res = await fetch(CONFIG.DATA_URL);
+      staticData = await res.json();
+    }catch(e){
+      console.warn('JSON local não encontrado');
+    }
+  }
+
+  if(CONFIG.USE_API){
+    apiData = await fetchAPI();
+  }
+
+  NEWS = mergeData(staticData, apiData);
+
+  renderCards();
+}
+
+  async function fetchAPI(){
+  try{
+    const res = await fetch(`${CONFIG.API_URL}/top-headlines?country=br&max=10&apikey=${GNEWS_KEY}`);
+    const json = await res.json();
+
+    return json.articles.map(a=>({
+      title: a.title,
+      source: a.source.name
+    }));
+  }catch{
+    return [];
+  }
+}
+function mergeData(staticData, apiData){
+
+  if(!staticData.length) return NEWS;
+
+  return staticData.map(topic=>{
+    const related = apiData.filter(n =>
+      n.title.toLowerCase().includes(topic.keyword.toLowerCase())
+    );
+
+    return {
+      ...topic,
+      mentions: generateMentions(related.length),
+      mentionTxt: `${related.length} menções detectadas`,
+      sources: extractSources(related)
+    };
+  });
+}
+function generateMentions(base){
+  return Array.from({length:7}, (_,i)=>
+    Math.max(2, Math.round(base * (i+1)))
+  );
+}
+
+function extractSources(news){
+  const map = {};
+
+  news.forEach(n=>{
+    map[n.source] = (map[n.source] || 0) + 1;
+  });
+
+  return Object.keys(map).map(name=>({
+    name,
+    lean:'Centro',
+    cls:'stag-c'
+  }));
+}
+function renderCards(){
+  const grid = document.getElementById('cardGrid');
+
+  grid.innerHTML = NEWS.map((n,i)=>`
+    <div class="feed-card" onclick="openPanel(${i})">
+      <div class="c-bar"><div class="c-fill" style="width:${calcConsensus(n)}%"></div></div>
+      <div class="card-body">
+        <div class="card-meta">
+          <span class="card-cat">${n.cat}</span>
+          <span class="c-badge badge-hi">Consenso</span>
+        </div>
+        <div class="card-headline">${n.title}</div>
+        <canvas class="card-spark" id="spark${i}"></canvas>
+        <div class="card-foot">
+          <div class="card-sources"><b>${n.sources.length}</b> veículos</div>
+          <div class="card-time">Agora</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  drawAllSparks();
+}
+function calcConsensus(n){
+  const s = n.spectrum || {r:33,c:33,l:33};
+  return Math.max(s.r, s.c, s.l);
+}
+  (async function init(){
+  await loadData();
+})();
+  
+
+  
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let lineChart = null, donutChart = null;
+let sparkCharts = {};
+let tlArticles = [], tlPage = 0, activeIdx = null;
+let scrollObserver = null;
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+(function init(){
+  // Date
+  const d = new Date();
+  document.getElementById('heroDate').textContent =
+    d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  // System dark mode
+  if(window.matchMedia('(prefers-color-scheme:dark)').matches) setDark();
+
+  // Consensus bar animate on load
+  setTimeout(()=>{
+    document.querySelectorAll('.c-fill').forEach(el=>{
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 300);
+
+  // Draw sparklines
+  drawAllSparks();
+
+  // Parallax
+  initParallax();
+})();
+
+/* ═══════════════════════════════════════
+   THEME
+═══════════════════════════════════════ */
+function toggleTheme(){
+  if(document.documentElement.getAttribute('data-theme')==='dark') setLight();
+  else setDark();
+  // Redraw charts for new colors
+  if(lineChart) updateLineColors();
+  if(donutChart) updateDonutColors();
+  drawAllSparks();
+}
+function setDark(){
+  document.documentElement.setAttribute('data-theme','dark');
+  document.getElementById('themeIcon').textContent='🌙';
+}
+function setLight(){
+  document.documentElement.setAttribute('data-theme','light');
+  document.getElementById('themeIcon').textContent='☀️';
+}
+function cssVar(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+/* ═══════════════════════════════════════
+   SPARKLINES (mini line per card)
+═══════════════════════════════════════ */
+function drawAllSparks(){
+  NEWS.forEach((n,i)=>{
+    const canvas = document.getElementById('spark'+i);
+    if(!canvas) return;
+    if(sparkCharts[i]) sparkCharts[i].destroy();
+    const ctx = canvas.getContext('2d');
+    sparkCharts[i] = new Chart(ctx,{
+      type:'line',
+      data:{
+        labels:['','','','','','',''],
+        datasets:[{
+          data: n.mentions,
+          borderColor: cssVar('--accent'),
+          backgroundColor: 'rgba(196,28,0,.06)',
+          fill:true, tension:.42, borderWidth:1.8,
+          pointRadius:0
+        }]
+      },
+      options:{
+        animation:{duration:800},
+        plugins:{legend:{display:false},tooltip:{enabled:false}},
+        scales:{
+          x:{display:false},
+          y:{display:false,beginAtZero:true}
+        },
+        responsive:true,
+        maintainAspectRatio:false
+      }
+    });
+  });
+}
+
+/* ═══════════════════════════════════════
+   PARALLAX
+═══════════════════════════════════════ */
+function initParallax(){
+  const cards = document.querySelectorAll('.feed-card');
+  if(!window.IntersectionObserver) return;
+
+  window.addEventListener('scroll', ()=>{
+    cards.forEach(card=>{
+      const rect = card.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if(rect.bottom < 0 || rect.top > vh) return;
+      const progress = (vh - rect.top) / (vh + rect.height);
+      const offset = (progress - .5) * 18; // max 9px shift
+      const spark = card.querySelector('.card-spark');
+      if(spark) spark.style.transform = `translateY(${offset * .6}px)`;
+    });
+  },{passive:true});
+}
+
+/* ═══════════════════════════════════════
+   OPEN PANEL
+═══════════════════════════════════════ */
+function openPanel(idx){
+  activeIdx = idx;
+  const data = NEWS[idx];
+  tlArticles=[]; tlPage=0;
+
+  // Open
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('overlay').style.display='block';
+
+  // Reset sections
+  document.querySelectorAll('.p-section').forEach(s=>s.classList.remove('visible'));
+  document.getElementById('pTimeline').innerHTML='';
+  document.getElementById('pNotice').innerHTML='';
+  document.getElementById('pLoadMore').style.display='none';
+
+  // Skeleton
+  document.getElementById('skel').style.display='block';
+  document.getElementById('pcontent').style.display='none';
+
+  // Static fills
+  document.getElementById('pCat').textContent  = data.cat;
+  document.getElementById('pCat').className    = 'p-cat ' + (data.catClass||'');
+  document.getElementById('pTitle').textContent= data.title;
+  document.getElementById('pMention').textContent = data.mentionTxt;
+
+  // Spectrum tags
+  document.getElementById('pSpecTags').innerHTML = `
+    <div class="stag stag-r"><span class="pct">${data.spectrum.r}%</span> Direita</div>
+    <div class="stag stag-c"><span class="pct">${data.spectrum.c}%</span> Centro</div>
+    <div class="stag stag-l"><span class="pct">${data.spectrum.l}%</span> Esquerda</div>
+  `;
+
+  // Sources
+  document.getElementById('pSources').innerHTML = data.sources.map(s=>`
+    <div class="source-row">
+      <span class="source-name">${s.name}</span>
+      <div class="stag ${s.cls}" style="font-size:.6rem;padding:2px 8px">${s.lean}</div>
+    </div>
+  `).join('');
+
+  // Scroll panel to top
+  document.getElementById('panelBody').scrollTo(0,0);
+
+  // Fetch parallel
+  Promise.all([
+    data.summary ? Promise.resolve(data.summary) : fetchSummary(data, idx),
+    fetchTimeline(data)
+  ]).then(([summary, articles])=>{
+    document.getElementById('pSummary').textContent = summary;
+    document.getElementById('skel').style.display='none';
+    document.getElementById('pcontent').style.display='block';
+
+    tlArticles = articles;
+    renderTimeline();
+
+    // Draw panel charts
+    drawLineChart(data);
+    drawDonutChart(data);
+
+    // Init scrollytelling observer
+    initScrollytelling();
+  });
+}
+
+function closePanel(){
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('overlay').style.display='none';
+  if(scrollObserver){ scrollObserver.disconnect(); scrollObserver=null; }
+}
+
+/* ═══════════════════════════════════════
+   SCROLLYTELLING
+═══════════════════════════════════════ */
+function initScrollytelling(){
+  if(scrollObserver) scrollObserver.disconnect();
+
+  // Reveal first section immediately
+  document.getElementById('ps0').classList.add('visible');
+
+  const sections = document.querySelectorAll('.p-section');
+  scrollObserver = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting) e.target.classList.add('visible');
+    });
+  },{root: document.getElementById('panelBody'), threshold:.15});
+
+  sections.forEach(s=> scrollObserver.observe(s));
+}
+
+/* ═══════════════════════════════════════
+   LINE CHART
+═══════════════════════════════════════ */
+function drawLineChart(data){
+  if(lineChart) lineChart.destroy();
+  const ctx = document.getElementById('pLineCanvas').getContext('2d');
+  lineChart = new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+      datasets:[{
+        data: data.mentions,
+        borderColor: cssVar('--accent'),
+        backgroundColor:'rgba(196,28,0,.07)',
+        fill:true, tension:.42, borderWidth:2.5,
+        pointRadius:3, pointBackgroundColor: cssVar('--accent'),
+        pointHoverRadius:5
+      }]
+    },
+    options:{
+      animation:{duration:700},
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{display:false,beginAtZero:true},
+        x:{grid:{display:false},ticks:{font:{size:10,family:'Instrument Sans'},color: cssVar('--muted')}}
+      }
+    }
+  });
+}
+function updateLineColors(){
+  if(!lineChart) return;
+  lineChart.data.datasets[0].borderColor = cssVar('--accent');
+  lineChart.data.datasets[0].pointBackgroundColor = cssVar('--accent');
+  lineChart.options.scales.x.ticks.color = cssVar('--muted');
+  lineChart.update();
+}
+
+/* ═══════════════════════════════════════
+   DONUT CHART
+═══════════════════════════════════════ */
+function drawDonutChart(data){
+  if(donutChart) donutChart.destroy();
+  const ctx = document.getElementById('pDonutCanvas').getContext('2d');
+  const s = data.spectrum;
+  donutChart = new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['Direita','Centro','Esquerda'],
+      datasets:[{
+        data:[s.r, s.c, s.l],
+        backgroundColor:[
+          cssVar('--accent'),
+          cssVar('--amber'),
+          cssVar('--green')
+        ],
+        borderColor: cssVar('--panel'),
+        borderWidth:3,
+        hoverOffset:6
+      }]
+    },
+    options:{
+      cutout:'68%',
+      animation:{duration:900,animateRotate:true},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label: ctx=> ` ${ctx.label}: ${ctx.raw}%`
+          }
+        }
+      }
+    }
+  });
+}
+function updateDonutColors(){
+  if(!donutChart) return;
+  donutChart.data.datasets[0].backgroundColor = [cssVar('--accent'),cssVar('--amber'),cssVar('--green')];
+  donutChart.data.datasets[0].borderColor = cssVar('--panel');
+  donutChart.update();
+}
+
+/* ═══════════════════════════════════════
+   GNEWS
+═══════════════════════════════════════ */
+async function fetchTimeline(data){
+  try{
+    const p = new URLSearchParams({
+      q:data.query, lang:data.lang,
+      country: data.lang==='en'?'us':'br',
+      max:10, apikey:GNEWS_KEY, sortby:'publishedAt'
+    });
+    const res = await fetch(`https://gnews.io/api/v4/search?${p}`);
+    if(!res.ok) throw new Error(res.status);
+    const json = await res.json();
+    return (json.articles||[]).map(a=>({
+      date:a.publishedAt, title:a.title,
+      source:a.source?.name||'—', url:a.url
+    }));
+  }catch(e){ return []; }
+}
+
+/* ═══════════════════════════════════════
+   TIMELINE RENDER
+═══════════════════════════════════════ */
+function renderTimeline(){
+  const wrap   = document.getElementById('pTimeline');
+  const notice = document.getElementById('pNotice');
+  const count  = document.getElementById('pTlCount');
+  const more   = document.getElementById('pLoadMore');
+  wrap.innerHTML='';
+
+  if(!tlArticles.length){
+    notice.innerHTML=`<div style="padding:10px 12px;border-radius:6px;border:1px solid var(--border);
+      font-size:.75rem;color:var(--muted);margin-bottom:12px;line-height:1.5;">
+      Exibindo linha do tempo editorial. Dados reais via GNews quando disponíveis.
+    </div>`;
+    count.textContent='editorial';
+    renderFallback();
+    more.style.display='none';
+    return;
+  }
+  count.textContent=`${tlArticles.length} artigos`;
+  renderPage();
+}
+
+function renderPage(){
+  const wrap = document.getElementById('pTimeline');
+  const more = document.getElementById('pLoadMore');
+  const slice = tlArticles.slice(tlPage*PAGE_SIZE,(tlPage+1)*PAGE_SIZE);
+
+  slice.forEach((a,i)=>{
+    const dt   = new Date(a.date);
+    const dStr = dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+    const tStr = dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    const el   = document.createElement('div');
+    el.className='tl-item';
+    el.style.animationDelay=(i*70)+'ms';
+    el.innerHTML=`
+      <div class="tl-left">
+        <span class="tl-date">${dStr}<br>${tStr}</span>
+        <span class="tl-ago">${timeAgo(dt)}</span>
+      </div>
+      <div class="tl-right">
+        <div class="tl-headline">${esc(a.title)}</div>
+        <div class="tl-meta">
+          <span class="tl-src">${esc(a.source)}</span>
+          <a class="tl-link" href="${a.url}" target="_blank" rel="noopener">Ler artigo</a>
+        </div>
+      </div>`;
+    wrap.appendChild(el);
+  });
+
+  more.style.display = (tlPage+1)*PAGE_SIZE < tlArticles.length ? 'block':'none';
+}
+
+function loadMore(){ tlPage++; renderPage(); }
+
+function renderFallback(){
+  const wrap = document.getElementById('pTimeline');
+  (NEWS[activeIdx]?.fallback||[]).forEach((f,i)=>{
+    const el=document.createElement('div');
+    el.className='tl-item';
+    el.style.animationDelay=(i*70)+'ms';
+    el.innerHTML=`
+      <div class="tl-left"><span class="tl-date">${f.d}</span></div>
+      <div class="tl-right"><div class="tl-headline">${f.t}</div></div>`;
+    wrap.appendChild(el);
+  });
+}
+
+/* ═══════════════════════════════════════
+   CLAUDE SUMMARY
+═══════════════════════════════════════ */
+async function fetchSummary(data, idx){
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{role:'user',content:
+          `Você é editor-chefe do Prisma, plataforma de inteligência midiática brasileira.
+Escreva 3 frases analíticas sobre esta notícia. Considere:
+1. O perfil de cobertura: Direita ${data.spectrum.r}%, Centro ${data.spectrum.c}%, Esquerda ${data.spectrum.l}%
+2. O que essa distribuição revela sobre o debate público
+3. O que o leitor atento deve observar
+Notícia: "${data.title}"
+Linguagem: neutra, analítica, sem adjetivos políticos. Sem introdução.`
+        }]
+      })
+    });
+    const j = await res.json();
+    const t = j.content?.[0]?.text||'';
+    NEWS[idx].summary=t;
+    return t;
+  }catch{
+    const s=data.spectrum;
+    return `A cobertura deste tema apresenta distribuição de ${s.r}% em veículos de direita, `+
+      `${s.c}% de centro e ${s.l}% de esquerda — ${s.r===0||s.l===0?'configurando distribuição assimétrica significativa':'indicando cobertura relativamente equilibrada entre espectros'}.`;
+  }
+}
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePanel(); });
+
+function timeAgo(dt){
+  const s=Math.floor((Date.now()-dt)/1000);
+  if(s<60)    return 'agora';
+  if(s<3600)  return `há ${Math.floor(s/60)}min`;
+  if(s<86400) return `há ${Math.floor(s/3600)}h`;
+  return `há ${Math.floor(s/86400)}d`;
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+
+</body>
+</html>
