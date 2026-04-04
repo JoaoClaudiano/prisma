@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Source {
+  id       Int      @id @default(autoincrement())
+  name     String
+  spectrum String // left, center, right
+  articles Article[]
+}
+
+model Article {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String?
+  url       String
+  createdAt DateTime @default(now())
+
+  sourceId  Int
+  source    Source @relation(fields: [sourceId], references: [id])
+
+  clusterId Int?
+  cluster   Cluster? @relation(fields: [clusterId], references: [id])
+}
+
+model Cluster {
+  id        Int      @id @default(autoincrement())
+  topic     String
+  category  String
+  createdAt DateTime @default(now())
+
+  articles  Article[]
+  metric    Metric?
+}
+
+model Metric {
+  id        Int @id @default(autoincrement())
+  clusterId Int @unique
+
+  consensus Float
+  leftPct   Float
+  centerPct Float
+  rightPct  Float
+  volume    Int
+  trend     Float
+
+  cluster Cluster @relation(fields: [clusterId], references: [id])
+}
