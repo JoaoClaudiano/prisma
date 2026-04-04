@@ -1,5 +1,23 @@
-<script type="module">
-import { loadTopics } from './app.js';
-
-loadTopics();
-</script>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prisma</title>
+  <style>
+    body { font-family: sans-serif; background: #F4F2EB; color: #0C0C0A; margin: 0; padding: 24px; }
+    #cardGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .feed-card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .card-headline { font-size: 1rem; font-weight: 600; margin: 8px 0; }
+    .card-cat { font-size: .75rem; text-transform: uppercase; color: #8C8C84; }
+    .card-sources { font-size: .8rem; color: #8C8C84; }
+  </style>
+</head>
+<body>
+  <div id="cardGrid"></div>
+  <script type="module">
+    import { loadTopics } from './app.js';
+    loadTopics();
+  </script>
+</body>
+</html>

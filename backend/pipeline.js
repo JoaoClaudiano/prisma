@@ -1,40 +1,74 @@
+/**
+ * Pipeline orchestrator.
+ *
+ * Execution order:
+ *  1. Scrape all sources
+ *  2. Clean + deduplicate articles
+ *  3. Classify articles by category
+ *  4. Cluster articles by topic (TF-IDF + cosine similarity)
+ *  5. Score bias & coverage for each cluster
+ *  6. Build JSON libraries and snapshots
+ *
+ * Returns the final topic list (also written to public/data/).
+ */
+
+import { scrapeAll } from './scraper/scraper.js';
+import { cleanArticles } from './processing/cleaner.js';
+import { classifyArticles } from './processing/classifier.js';
+import { clusterArticles } from './processing/clusterer.js';
+import { scoreClusters } from './processing/biasScore.js';
+import { buildLibrary } from './builder/buildLibrary.js';
 import fs from 'fs';
-import { fetchNews } from './scraper.js';
-import { clusterSemantic } from './clusterAI.js';
-import { classifySpectrum } from './classify.js';
-import { detectBias } from './bias.js';
-import { rankTopics } from './rank.js';
-import { generateSummary } from './summary.js';
 
-export async function buildTopics(save=false){
+const RAW_DIR = 'data/raw';
 
-  const news = await fetchNews();
+function ensureDir(dir) {
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+}
 
-  const clusters = await clusterSemantic(news);
+/**
+ * Run the full pipeline.
+ * @returns {Promise<TopicEntry[]>} The built topic library.
+ */
+export async function runPipeline() {
+  const start = Date.now();
+  console.log('[pipeline] Starting...');
 
-  let topics = await Promise.all(
-    clusters.map(async group=>{
+  ensureDir(RAW_DIR);
+  ensureDir('data/snapshots');
+  ensureDir('public/data');
 
-      const spectrum = classifySpectrum(group);
-      const bias = detectBias(group);
+  // 1. Scrape
+  const rawArticles = await scrapeAll();
 
-      return {
-        title: group[0].title,
-        keyword: group[0].title.split(' ').slice(0,4).join(' '),
-        mentions: group.length,
-        spectrum,
-        bias,
-        sources: group.map(a=>a.source.name),
-        summary: await generateSummary({spectrum})
-      };
-    })
-  );
-
-  topics = rankTopics(topics).slice(0,10);
-
-  if(save){
-    fs.writeFileSync('./backend/data/topics.json', JSON.stringify(topics,null,2));
+  if (rawArticles.length === 0) {
+    console.warn('[pipeline] No articles scraped. Aborting.');
+    return [];
   }
+
+  // 2. Save raw snapshot for debugging / replay
+  const rawFile = `${RAW_DIR}/news-${Date.now()}.json`;
+  fs.writeFileSync(rawFile, JSON.stringify(rawArticles, null, 2));
+
+  // 3. Clean
+  const cleanedArticles = cleanArticles(rawArticles);
+
+  // 4. Classify
+  const classifiedArticles = classifyArticles(cleanedArticles);
+
+  // 5. Cluster
+  const clusters = clusterArticles(classifiedArticles);
+  console.log(`[pipeline] Formed ${clusters.length} clusters`);
+
+  // 6. Score
+  const scoredClusters = scoreClusters(clusters);
+
+  // 7. Build library
+  const topics = buildLibrary(scoredClusters);
+
+  const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+  console.log(`[pipeline] Done in ${elapsed}s — ${topics.length} topics published`);
 
   return topics;
 }
+

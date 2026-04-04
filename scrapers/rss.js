@@ -34,10 +34,12 @@ export async function runRSS() {
     all.push(...items);
   }
 
+  const filename = `data/raw/news-${Date.now()}.json`;
+
   fs.writeFileSync(
-    `data/raw/news-${Date.now()}.json`,
+    filename,
     JSON.stringify(all, null, 2)
   );
 
-  return all;
+  return { articles: all, filename };
 }
