@@ -4,9 +4,9 @@ import { saveSnapshot } from "./processors/snapshot.js";
 import { summarizeCluster } from "./ai/summarize.js";
 
 async function run() {
-  const raw = await runRSS();
+  const { filename } = await runRSS();
 
-  const processed = processData(`data/raw/news-${Date.now()}.json`);
+  const processed = processData(filename);
 
   for (const cluster of processed) {
     cluster.summary = await summarizeCluster(cluster);
