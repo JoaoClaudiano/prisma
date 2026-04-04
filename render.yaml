@@ -1,9 +1,7 @@
 services:
   - type: web
     name: prisma-news
-    runtime: node
-    buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    runtime: docker
     envVars:
       - key: NODE_ENV
         value: production
@@ -17,5 +15,5 @@ services:
         sync: false
     disk:
       name: prisma-data
-      mountPath: /opt/render/project/src/public/data
+      mountPath: /app/public/data
       sizeGB: 1
